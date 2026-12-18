@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SINGORA - Your Music World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10101b;color:white;font-family:Arial,sans-serif}
+header{padding:20px 7%;display:flex;justify-content:space-between;align-items:center;background:#191927;position:sticky;top:0}
+.logo{font-size:27px;font-weight:bold;color:#b99aff;letter-spacing:2px}
+nav a{color:white;text-decoration:none;margin-left:18px}
+.hero{text-align:center;padding:75px 20px;background:linear-gradient(130deg,#31205c,#15152c,#43204c)}
+.hero h1{font-size:45px;margin:0 0 15px}
+.hero p{color:#ddd;font-size:17px}
+.btn{background:#a879ff;color:#171020;border:0;padding:13px 23px;border-radius:25px;font-weight:bold;cursor:pointer;margin:8px}
+section{padding:35px 7%}
+h2{font-size:25px}
+.genres{display:flex;gap:12px;flex-wrap:wrap}
+.genre{background:#242438;border:1px solid #51416c;color:white;padding:12px 19px;border-radius:22px;cursor:pointer}
+.genre.active{background:#a879ff;color:#171020}
+.upload{background:#1c1c2d;padding:24px;border-radius:18px;margin-top:20px}
+input{background:#29293b;color:white;padding:12px;border:1px solid #555;border-radius:9px;max-width:100%;margin:8px 0}
+.song{background:#202033;padding:16px;border-radius:13px;margin:12px 0}
+.song small{color:#bbb}
+audio{width:100%;margin-top:12px}
+footer{text-align:center;padding:30px;color:#aaa;background:#191927}
+@media(max-width:600px){.hero h1{font-size:34px}nav a{margin-left:8px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">♫ SINGORA</div>
+<nav>
+<a href="#home">Home</a>
+<a href="#music">Music</a>
+<a href="#upload">Upload</a>
+</nav>
+</header>
+
+<div class="hero" id="home">
+<h1>Your Voice. Your Music.</h1>
+<p>अपनी आवाज़ को दुनिया तक पहुँचाइए।</p>
+<p>Discover music. Share your talent. Feel every beat.</p>
+<a href="#music"><button class="btn">Explore Music</button></a>
+<a href="#upload"><button class="btn">Upload Song</button></a>
+</div>
+
+<section>
+<h2>Explore Your Mood</h2>
+<div class="genres">
+<button class="genre active" onclick="filterSongs('All',this)">All</button>
+<button class="genre" onclick="filterSongs('Lo-Fi',this)">Lo-Fi</button>
+<button class="genre" onclick="filterSongs('Sad',this)">Sad</button>
+<button class="genre" onclick="filterSongs('Romantic',this)">Romantic</button>
+<button class="genre" onclick="filterSongs('Rap',this)">Rap</button>
+<button class="genre" onclick="filterSongs('Pop',this)">Pop</button>
+</div>
+</section>
+
+<section id="music">
+<h2>🎧 Discover Music</h2>
+<input id="search" placeholder="Search songs..." oninput="searchSongs()">
+<div id="songList">
+<p style="color:#bbb">अभी कोई गाना उपलब्ध नहीं है। अपना पहला गाना अपलोड करें!</p>
+</div>
+</section>
+
+<section id="upload">
+<h2>🎙️ Share Your Music</h2>
+<div class="upload">
+<p>अपना बनाया हुआ या इस्तेमाल करने की अनुमति वाला गाना चुनें।</p>
+<input id="songName" placeholder="Song name">
+<br>
+<input id="artist" placeholder="Artist name">
+<br>
+<select id="genre" class="genre">
+<option>Lo-Fi</option><option>Sad</option><option>Romantic</option>
+<option>Rap</option><option>Pop</option>
+</select>
+<br>
+<input type="file" id="audioFile" accept="audio/*">
+<br>
+<button class="btn" onclick="uploadSong()">Add Song</button>
+<p id="message"></p>
+</div>
+</section>
+
+<footer>
+<div class="logo">♫ SINGORA</div>
+<p>Made for music lovers.</p>
+<p>Share your voice. Spread your music.</p>
+</footer>
+
+<script>
+let songs=[];
+let currentFilter='All';
+
+function uploadSong(){
+ const name=document.getElementById('songName').value.trim();
+ const artist=document.getElementById('artist').value.trim()||'Unknown Artist';
+ const genre=document.getElementById('genre').value;
+ const file=document.getElementById('audioFile').files[0];
+ const message=document.getElementById('message');
+
+ if(!name||!file){message.textContent='Song name और audio file चुनें।';return}
+ if(!file.type.startsWith('audio/')){message.textContent='कृपया audio file चुनें।';return}
+
+ songs.push({name,artist,genre,file,url:URL.createObjectURL(file)});
+ message.textContent='गाना इस ब्राउज़र में जोड़ दिया गया!';
+ document.getElementById('songName').value='';
+ document.getElementById('artist').value='';
+ document.getElementById('audioFile').value='';
+ showSongs();
+}
+
+function showSongs(){
+ const list=document.getElementById('songList');
+ const search=document.getElementById('search').value.toLowerCase();
+ const filtered=songs.filter(s=>
+ (currentFilter==='All'||s.genre===currentFilter)&&
+ (s.name.toLowerCase().includes(search)||s.artist.toLowerCase().includes(search))
+ );
+ list.innerHTML='';
+ if(!filtered.length){list.innerHTML='<p style="color:#bbb">कोई गाना नहीं मिला।</p>';return}
+ filtered.forEach(s=>{
+ const card=document.createElement('div');
+ card.className='song';
+ const title=document.createElement('strong');
+ title.textContent=s.name;
+ const detail=document.createElement('small');
+ detail.textContent=' — '+s.artist+' • '+s.genre;
+ const player=document.createElement('audio');
+ player.controls=true;
+ player.src=s.url;
+ card.append(title,detail,player);
+ list.appendChild(card);
+ });
+}
+function filterSongs(genre,button){
+ currentFilter=genre;
+ document.querySelectorAll('.genre').forEach(b=>b.classList.remove('active'));
+ button.classList.add('active');
+ showSongs();
+}
+function searchSongs(){showSongs()}
+</script>
+</body>
+</html>
