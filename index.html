@@ -1,32 +1,40 @@
 
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SINGORA - Your Music World</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10101b;color:white;font-family:Arial,sans-serif}
-header{padding:20px 7%;display:flex;justify-content:space-between;align-items:center;background:#191927;position:sticky;top:0}
-.logo{font-size:27px;font-weight:bold;color:#b99aff;letter-spacing:2px}
-nav a{color:white;text-decoration:none;margin-left:18px}
-.hero{text-align:center;padding:75px 20px;background:linear-gradient(130deg,#31205c,#15152c,#43204c)}
-.hero h1{font-size:45px;margin:0 0 15px}
-.hero p{color:#ddd;font-size:17px}
-.btn{background:#a879ff;color:#171020;border:0;padding:13px 23px;border-radius:25px;font-weight:bold;cursor:pointer;margin:8px}
-section{padding:35px 7%}
-h2{font-size:25px}
-.genres{display:flex;gap:12px;flex-wrap:wrap}
-.genre{background:#242438;border:1px solid #51416c;color:white;padding:12px 19px;border-radius:22px;cursor:pointer}
+body{margin:0;background:#10101b;color:#fff;font-family:Arial,sans-serif}
+header{padding:17px 6%;display:flex;justify-content:space-between;align-items:center;background:#191927;position:sticky;top:0;z-index:5;gap:10px}
+.logo{font-size:25px;font-weight:bold;color:#b99aff;letter-spacing:2px}
+nav a{color:white;text-decoration:none;margin-left:12px;font-size:14px}
+.hero{text-align:center;padding:65px 18px;background:linear-gradient(130deg,#31205c,#15152c,#43204c)}
+.hero h1{font-size:38px;margin:0 0 14px}
+.hero p{color:#ddd}
+.btn{background:#a879ff;color:#171020;border:0;padding:12px 20px;border-radius:24px;font-weight:bold;cursor:pointer;margin:6px}
+.btn:disabled{opacity:.5}
+section{padding:30px 6%}
+h2{font-size:23px}
+.panel,.song{background:#202033;padding:18px;border-radius:15px;margin:14px 0}
+input,select,textarea{width:100%;max-width:500px;background:#29293b;color:white;padding:12px;border:1px solid #555;border-radius:9px;margin:7px 0}
+textarea{min-height:65px}
+.genres{display:flex;gap:9px;flex-wrap:wrap}
+.genre{background:#242438;border:1px solid #51416c;color:white;padding:10px 16px;border-radius:22px;cursor:pointer}
 .genre.active{background:#a879ff;color:#171020}
-.upload{background:#1c1c2d;padding:24px;border-radius:18px;margin-top:20px}
-input{background:#29293b;color:white;padding:12px;border:1px solid #555;border-radius:9px;max-width:100%;margin:8px 0}
-.song{background:#202033;padding:16px;border-radius:13px;margin:12px 0}
 .song small{color:#bbb}
 audio{width:100%;margin-top:12px}
-footer{text-align:center;padding:30px;color:#aaa;background:#191927}
-@media(max-width:600px){.hero h1{font-size:34px}nav a{margin-left:8px;font-size:13px}}
+.song-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.song-actions button{background:#39334d;color:white;border:0;padding:9px 13px;border-radius:18px}
+.comment{border-top:1px solid #444;padding:8px 0;font-size:14px}
+.muted{color:#bbb;font-size:13px}
+#status{color:#d8c4ff;white-space:pre-wrap}
+footer{text-align:center;padding:28px;color:#aaa;background:#191927}
+@media(max-width:600px){.hero h1{font-size:30px}nav a{margin-left:5px;font-size:12px}header{padding:14px 4%}}
 </style>
 </head>
 <body>
@@ -35,6 +43,7 @@ footer{text-align:center;padding:30px;color:#aaa;background:#191927}
 <nav>
 <a href="#home">Home</a>
 <a href="#music">Music</a>
+<a href="#account">Account</a>
 <a href="#upload">Upload</a>
 </nav>
 </header>
@@ -47,43 +56,62 @@ footer{text-align:center;padding:30px;color:#aaa;background:#191927}
 <a href="#upload"><button class="btn">Upload Song</button></a>
 </div>
 
+<section id="account">
+<h2>👤 Your Account</h2>
+<div class="panel">
+<p id="accountStatus">Checking account...</p>
+<input id="email" type="email" placeholder="Your email address">
+<input id="password" type="password" placeholder="Password (at least 6 characters)">
+<button class="btn" onclick="signUp()">Create Account</button>
+<button class="btn" onclick="signIn()">Login</button>
+<button class="btn" onclick="signOut()">Logout</button>
+<p class="muted">नया अकाउंट बनाने के लिए Create Account दबाएँ।</p>
+</div>
+</section>
+
 <section>
 <h2>Explore Your Mood</h2>
 <div class="genres">
-<button class="genre active" onclick="filterSongs('All',this)">All</button>
-<button class="genre" onclick="filterSongs('Lo-Fi',this)">Lo-Fi</button>
-<button class="genre" onclick="filterSongs('Sad',this)">Sad</button>
-<button class="genre" onclick="filterSongs('Romantic',this)">Romantic</button>
-<button class="genre" onclick="filterSongs('Rap',this)">Rap</button>
-<button class="genre" onclick="filterSongs('Pop',this)">Pop</button>
+<button class="genre active" onclick="setMood('All',this)">All</button>
+<button class="genre" onclick="setMood('Lo-Fi',this)">Lo-Fi</button>
+<button class="genre" onclick="setMood('Sad',this)">Sad</button>
+<button class="genre" onclick="setMood('Romantic',this)">Romantic</button>
+<button class="genre" onclick="setMood('Rap',this)">Rap</button>
+<button class="genre" onclick="setMood('Pop',this)">Pop</button>
 </div>
 </section>
 
 <section id="music">
 <h2>🎧 Discover Music</h2>
-<input id="search" placeholder="Search songs..." oninput="searchSongs()">
-<div id="songList">
-<p style="color:#bbb">अभी कोई गाना उपलब्ध नहीं है। अपना पहला गाना अपलोड करें!</p>
-</div>
+<input id="search" placeholder="Search songs..." oninput="renderSongs()">
+<button class="btn" onclick="loadSongs()">Refresh Music</button>
+<div id="songList">Loading songs...</div>
 </section>
 
 <section id="upload">
 <h2>🎙️ Share Your Music</h2>
-<div class="upload">
-<p>अपना बनाया हुआ या इस्तेमाल करने की अनुमति वाला गाना चुनें।</p>
+<div class="panel">
+<p>अपना बनाया हुआ या इस्तेमाल करने की अनुमति वाला गाना अपलोड करें।</p>
 <input id="songName" placeholder="Song name">
-<br>
-<input id="artist" placeholder="Artist name">
-<br>
-<select id="genre" class="genre">
-<option>Lo-Fi</option><option>Sad</option><option>Romantic</option>
-<option>Rap</option><option>Pop</option>
+<textarea id="description" placeholder="Write something about your song (optional)"></textarea>
+<select id="genre">
+<option>Lo-Fi</option>
+<option>Sad</option>
+<option>Romantic</option>
+<option>Rap</option>
+<option>Pop</option>
 </select>
-<br>
 <input type="file" id="audioFile" accept="audio/*">
-<br>
-<button class="btn" onclick="uploadSong()">Add Song</button>
-<p id="message"></p>
+<button class="btn" id="uploadButton" onclick="uploadSong()">Upload Song</button>
+<p id="uploadMessage"></p>
+</div>
+</section>
+
+<section>
+<h2>✨ SINGORA AI Music Studio</h2>
+<div class="panel">
+<p>आपकी आवाज़ और आपके मूड के हिसाब से म्यूजिक बनाने का फीचर।</p>
+<p class="muted">AI music generation – Coming Soon. असली AI संगीत बनाने के लिए आगे अलग AI सेवा और सुरक्षित backend जोड़ना होगा।</p>
 </div>
 </section>
 
@@ -94,57 +122,269 @@ footer{text-align:center;padding:30px;color:#aaa;background:#191927}
 </footer>
 
 <script>
-let songs=[];
-let currentFilter='All';
+/* अपनी Supabase Project URL और Publishable Key यहाँ डालें */
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
 
-function uploadSong(){
- const name=document.getElementById('songName').value.trim();
- const artist=document.getElementById('artist').value.trim()||'Unknown Artist';
- const genre=document.getElementById('genre').value;
- const file=document.getElementById('audioFile').files[0];
- const message=document.getElementById('message');
+let db = null;
+let currentUser = null;
+let songs = [];
+let currentMood = "All";
 
- if(!name||!file){message.textContent='Song name और audio file चुनें।';return}
- if(!file.type.startsWith('audio/')){message.textContent='कृपया audio file चुनें।';return}
+const statusText = document.getElementById("accountStatus");
 
- songs.push({name,artist,genre,file,url:URL.createObjectURL(file)});
- message.textContent='गाना इस ब्राउज़र में जोड़ दिया गया!';
- document.getElementById('songName').value='';
- document.getElementById('artist').value='';
- document.getElementById('audioFile').value='';
- showSongs();
+function ready(){
+ if(SUPABASE_URL.includes("PASTE_") || SUPABASE_KEY.includes("PASTE_")){
+  statusText.textContent = "Setup बाकी है: Supabase URL और Publishable Key डालें।";
+  return false;
+ }
+ if(!db) db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ return true;
 }
 
-function showSongs(){
- const list=document.getElementById('songList');
- const search=document.getElementById('search').value.toLowerCase();
- const filtered=songs.filter(s=>
- (currentFilter==='All'||s.genre===currentFilter)&&
- (s.name.toLowerCase().includes(search)||s.artist.toLowerCase().includes(search))
+async function updateAccount(){
+ if(!ready()) return;
+ const {data:{user},error} = await db.auth.getUser();
+ currentUser = user || null;
+ statusText.textContent = currentUser
+  ? "Logged in: " + currentUser.email
+  : "आप अभी Login नहीं हैं।";
+}
+
+async function signUp(){
+ if(!ready()) return;
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ if(!email || password.length < 6){
+  alert("Email डालें और कम से कम 6 अक्षर का password रखें।");
+  return;
+ }
+ const {data,error} = await db.auth.signUp({email,password});
+ if(error){alert(error.message);return;}
+ if(data.session){
+  alert("Account बन गया और Login हो गया!");
+ }else{
+  alert("Account बनाने की request हो गई। Email confirmation माँगा जा सकता है; अपना inbox देखें।");
+ }
+ await updateAccount();
+}
+
+async function signIn(){
+ if(!ready()) return;
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const {error} = await db.auth.signInWithPassword({email,password});
+ if(error){alert(error.message);return;}
+ await updateAccount();
+ await loadSongs();
+ alert("Login सफल हुआ!");
+}
+
+async function signOut(){
+ if(!ready()) return;
+ const {error} = await db.auth.signOut();
+ if(error){alert(error.message);return;}
+ currentUser = null;
+ await updateAccount();
+ alert("Logout हो गया।");
+}
+
+async function loadSongs(){
+ if(!ready()) return;
+ const list = document.getElementById("songList");
+ list.textContent = "Loading songs...";
+ const {data,error} = await db.from("songs")
+  .select("*")
+  .eq("is_public",true)
+  .order("created_at",{ascending:false});
+ if(error){
+  list.textContent = "Songs लोड नहीं हुए: " + error.message;
+  return;
+ }
+ songs = data || [];
+ renderSongs();
+}
+
+async function uploadSong(){
+ if(!ready()) return;
+ await updateAccount();
+ if(!currentUser){
+  alert("पहले Account बनाइए या Login कीजिए।");
+  location.hash = "account";
+  return;
+ }
+ const name = document.getElementById("songName").value.trim();
+ const description = document.getElementById("description").value.trim();
+ const mood = document.getElementById("genre").value;
+ const file = document.getElementById("audioFile").files[0];
+ const msg = document.getElementById("uploadMessage");
+ const btn = document.getElementById("uploadButton");
+
+ if(!name || !file){msg.textContent = "Song name और audio file चुनें।";return;}
+ if(!file.type.startsWith("audio/")){msg.textContent = "कृपया audio file चुनें।";return;}
+ if(file.size > 25 * 1024 * 1024){msg.textContent = "अभी 25 MB तक की audio file चुनें।";return;}
+
+ btn.disabled = true;
+ msg.textContent = "गाना अपलोड हो रहा है...";
+ try{
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path = currentUser.id + "/" + Date.now() + "-" + safeName;
+  const {error:storageError} = await db.storage.from("songs").upload(path,file,{
+   cacheControl:"3600",upsert:false,contentType:file.type
+  });
+  if(storageError) throw storageError;
+
+  const {data:urlData} = db.storage.from("songs").getPublicUrl(path);
+  const {error:dbError} = await db.from("songs").insert({
+   user_id:currentUser.id,
+   title:name,
+   description:description,
+   mood:mood,
+   audio_url:urlData.publicUrl,
+   is_public:true
+  });
+  if(dbError) throw dbError;
+
+  msg.textContent = "गाना सफलतापूर्वक अपलोड हो गया!";
+  document.getElementById("songName").value = "";
+  document.getElementById("description").value = "";
+  document.getElementById("audioFile").value = "";
+  await loadSongs();
+ }catch(error){
+  msg.textContent = "Upload में समस्या: " + error.message;
+ }
+ btn.disabled = false;
+}
+
+function setMood(mood,button){
+ currentMood = mood;
+ document.querySelectorAll(".genre").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderSongs();
+}
+
+async function renderSongs(){
+ const list = document.getElementById("songList");
+ const term = document.getElementById("search").value.toLowerCase();
+ const filtered = songs.filter(s=>
+  (currentMood === "All" || s.mood === currentMood) &&
+  (String(s.title || "").toLowerCase().includes(term) ||
+   String(s.description || "").toLowerCase().includes(term))
  );
- list.innerHTML='';
- if(!filtered.length){list.innerHTML='<p style="color:#bbb">कोई गाना नहीं मिला।</p>';return}
- filtered.forEach(s=>{
- const card=document.createElement('div');
- card.className='song';
- const title=document.createElement('strong');
- title.textContent=s.name;
- const detail=document.createElement('small');
- detail.textContent=' — '+s.artist+' • '+s.genre;
- const player=document.createElement('audio');
- player.controls=true;
- player.src=s.url;
- card.append(title,detail,player);
- list.appendChild(card);
+ list.innerHTML = "";
+ if(!filtered.length){
+  list.textContent = "अभी कोई गाना नहीं मिला। पहला गाना अपलोड करें!";
+  return;
+ }
+
+ for(const song of filtered){
+  const card = document.createElement("div");
+  card.className = "song";
+
+  const title = document.createElement("strong");
+  title.textContent = song.title || "Untitled Song";
+
+  const detail = document.createElement("p");
+  detail.className = "muted";
+  detail.textContent = (song.mood || "Music") + " • SINGORA Creator";
+
+  const player = document.createElement("audio");
+  player.controls = true;
+  player.preload = "none";
+  player.src = song.audio_url;
+
+  const desc = document.createElement("p");
+  desc.textContent = song.description || "";
+
+  const actions = document.createElement("div");
+  actions.className = "song-actions";
+
+  const likeBtn = document.createElement("button");
+  likeBtn.textContent = "♡ Like";
+  likeBtn.onclick = ()=>toggleLike(song.id,likeBtn);
+
+  const commentBtn = document.createElement("button");
+  commentBtn.textContent = "Comments";
+  commentBtn.onclick = ()=>showComments(song.id,card);
+
+  actions.append(likeBtn,commentBtn);
+  card.append(title,detail,desc,player,actions);
+  list.appendChild(card);
+
+  loadLikeCount(song.id,likeBtn);
+ }
+}
+
+async function loadLikeCount(songId,button){
+ const {count,error} = await db.from("likes")
+  .select("*",{count:"exact",head:true}).eq("song_id",songId);
+ if(!error) button.textContent = "♡ Like (" + count + ")";
+}
+
+async function toggleLike(songId,button){
+ if(!currentUser){alert("Like करने के लिए Login करें।");return;}
+ const {data:existing,error:findError} = await db.from("likes")
+  .select("id").eq("song_id",songId).eq("user_id",currentUser.id).maybeSingle();
+ if(findError){alert(findError.message);return;}
+ if(existing){
+  const {error} = await db.from("likes").delete().eq("id",existing.id);
+  if(error){alert(error.message);return;}
+ }else{
+  const {error} = await db.from("likes").insert({song_id:songId,user_id:currentUser.id});
+  if(error){alert(error.message);return;}
+ }
+ await loadLikeCount(songId,button);
+}
+
+async function showComments(songId,card){
+ let area = card.querySelector(".comments-area");
+ if(area){area.remove();return;}
+ area = document.createElement("div");
+ area.className = "comments-area";
+ area.innerHTML = "<p>Loading comments...</p>";
+ card.appendChild(area);
+
+ const {data,error} = await db.from("comments")
+  .select("content,created_at,user_id")
+  .eq("song_id",songId).order("created_at",{ascending:true});
+ if(error){area.textContent = "Comments लोड नहीं हुए: " + error.message;return;}
+ area.innerHTML = "";
+ (data || []).forEach(c=>{
+  const p = document.createElement("p");
+  p.className = "comment";
+  p.textContent = c.content;
+  area.appendChild(p);
  });
+ if(!data || !data.length){
+  const p = document.createElement("p");
+  p.className = "muted";
+  p.textContent = "अभी कोई comment नहीं है।";
+  area.appendChild(p);
+ }
+ const input = document.createElement("input");
+ input.placeholder = "Write a comment...";
+ const send = document.createElement("button");
+ send.className = "btn";
+ send.textContent = "Post Comment";
+ send.onclick = async ()=>{
+  if(!currentUser){alert("Comment करने के लिए Login करें।");return;}
+  const content = input.value.trim();
+  if(!content){alert("पहले comment लिखें।");return;}
+  const {error} = await db.from("comments").insert({
+   song_id:songId,user_id:currentUser.id,content:content
+  });
+  if(error){alert(error.message);return;}
+  showComments(songId,card);
+ };
+ area.append(input,send);
 }
-function filterSongs(genre,button){
- currentFilter=genre;
- document.querySelectorAll('.genre').forEach(b=>b.classList.remove('active'));
- button.classList.add('active');
- showSongs();
-}
-function searchSongs(){showSongs()}
+
+(async function start(){
+ if(!ready()) return;
+ await updateAccount();
+ db.auth.onAuthStateChange(()=>updateAccount());
+ await loadSongs();
+})();
 </script>
 </body>
 </html>
